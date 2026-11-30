@@ -62,7 +62,7 @@ flowchart TD
 
 ![Topología anotada, versión preliminar](imagenes/03-topologia-gns3-preliminar.png)
 
-*Captura de la topología anotada, versión preliminar; queda pendiente la captura definitiva.*
+*Captura original de la topología anotada en GNS3. La conexión de la DMZ mediante vmbr8 se complementa con el diagrama lógico anterior.*
 
 ## Direccionamiento
 
@@ -119,7 +119,9 @@ Nginx escucha en TCP/80 y TCP/443 para demostrar que el bloqueo de HTTP se aplic
 
 Las nueve políticas explícitas tienen logging habilitado. Las autorizaciones específicas preceden a las denegaciones del mismo par de interfaces. El seguimiento de estado permite respuestas de sesiones legítimas, sin habilitar conexiones nuevas desde DMZ hacia LAN. Las consultas DNS al gateway constituyen tráfico local al firewall.
 
-![Políticas de acceso y aislamiento con logging](imagenes/30-politicas-acceso-aislamiento.png)
+![Vista final de las nueve políticas explícitas de FortiGate](imagenes/49-politicas-firewall-finales.png)
+
+*Vista por pares de interfaces, con logging habilitado y únicamente HTTPS autorizado para las actualizaciones.*
 
 ## Validación de controles
 
@@ -130,7 +132,14 @@ Las nueve políticas explícitas tienen logging habilitado. Las autorizaciones e
 | VLAN 10 · Usuarios | Permitido (200 OK) | Bloqueado | Bloqueado |
 | VLAN 20 · Administración | Bloqueado | Permitido (clave pública) | Bloqueado |
 
-La salida de terminal de VLAN 10 confirmó los tres resultados; queda pendiente incorporar su captura posterior a la corrección de checksum. La sesión autenticada de VLAN 20 está documentada.
+La prueba de terminal del 30/11/2026 a las 13:40 AST confirmó HTTPS 200 OK, timeout en TCP/22 y timeout en TCP/80 desde VLAN 10. Los registros individuales del firewall corroboran los tres resultados. La salida de terminal fue revisada, aunque no se dispone de una captura independiente de esa ejecución; la prueba posterior al reinicio también demuestra HTTPS 200 OK. VLAN 20 cuenta con sesión SSH autenticada y su registro de firewall.
+
+| Origen | Puerto | Política | Resultado | Evidencia |
+|---|---|---|---|---|
+| 10.25.10.100 | 443 | 1 | Accept: session close | [Registro HTTPS](imagenes/39-log-https-permitido.png) |
+| 10.25.10.100 | 22 | 3 | Deny: policy violation | [Registro SSH denegado](imagenes/41a-log-ssh-denegado.png) |
+| 10.25.10.100 | 80 | 3 | Deny: policy violation | [Registro HTTP denegado](imagenes/41b-log-http-denegado.png) |
+| 10.25.20.100 | 22 | 2 | Permitido, sesión de 22 s | [Registro SSH](imagenes/40-log-ssh-permitido.png) |
 
 ![Sesión SSH autenticada](imagenes/34-vlan20-ssh-permitido.png)
 
@@ -182,7 +191,9 @@ Aunque los gateways respondían a ICMP, las sesiones TCP/22 y TCP/443 expiraban.
 | TCP/22 desde VLAN 20 | Timeout | Conexión establecida |
 | Errores TCP acumulados | 30 → 35 | 35 → 35 |
 
-Se desactivó TX checksum offloading en eth0 de CT190, CT191 y CT192, sin relajar las políticas de seguridad. La persistencia tras reiniciar los contenedores todavía requiere verificación independiente.
+Se desactivó TX checksum offloading en eth0 de CT190, CT191 y CT192, sin relajar las políticas de seguridad. Se asignó el hookscript `local:snippets/l2-checksum.sh` a los tres contenedores. Tras reiniciar CT190, CT191 y CT192 el 30/11/2026, se comprobó que los tres estaban en ejecución, conservaban sus direcciones IP y tenían `tx-checksumming: off`. HTTPS devolvió 200 OK y SSH autenticó a `labadmin` en `srv-web-dmz`. No fue necesario reaplicar manualmente la corrección.
+
+![Validación de persistencia y servicios tras reinicio](imagenes/59-checksum-persistencia-verificada.png)
 
 ## Evidencias
 
@@ -191,7 +202,7 @@ Las capturas siguientes corresponden a la implementación real. Los grupos despl
 
 
 <details>
-<summary><b>01 · Infraestructura, VLAN, DHCP y rutas</b> · 10 capturas</summary>
+<summary><b>01 · Infraestructura, VLAN, DHCP y rutas</b> · 13 capturas</summary>
 
 **Máquinas de Proxmox**
 
@@ -216,6 +227,18 @@ Las capturas siguientes corresponden a la implementación real. Los grupos despl
 **Interfaces y rangos DHCP**
 
 ![Interfaces y rangos DHCP](imagenes/13-fortigate-interfaces.png)
+
+**Dashboard de FortiGate: hostname y versión**
+
+![Dashboard de FortiGate](imagenes/12-fortigate-dashboard.png)
+
+**Tabla de enrutamiento: cinco redes conectadas y una ruta estática**
+
+![Routing Monitor](imagenes/17-fortigate-routing-table.png)
+
+**Asignaciones DHCP: VLAN 10 y VLAN 20**
+
+![DHCP Monitor](imagenes/18-fortigate-dhcp-leases.png)
 
 **Ruta estática de FortiGate**
 
@@ -265,7 +288,7 @@ Las capturas siguientes corresponden a la implementación real. Los grupos despl
 </details>
 
 <details>
-<summary><b>03 · Objetos y políticas de acceso</b> · 3 capturas</summary>
+<summary><b>03 · Objetos y políticas de acceso</b> · 4 capturas</summary>
 
 **Objeto del servidor**
 
@@ -279,10 +302,14 @@ Las capturas siguientes corresponden a la implementación real. Los grupos despl
 
 ![Política SSH](imagenes/30b-politica-vlan20-ssh.png)
 
+**Políticas de acceso y aislamiento durante la implementación**
+
+![Políticas de acceso y aislamiento con logging](imagenes/30-politicas-acceso-aislamiento.png)
+
 </details>
 
 <details>
-<summary><b>04 · Pruebas de acceso y aislamiento</b> · 2 capturas</summary>
+<summary><b>04 · Pruebas de acceso y aislamiento</b> · 7 capturas</summary>
 
 **HTTP y HTTPS bloqueados en VLAN 20**
 
@@ -291,6 +318,26 @@ Las capturas siguientes corresponden a la implementación real. Los grupos despl
 **Pruebas de aislamiento**
 
 ![Pruebas de aislamiento](imagenes/37-aislamiento-dmz-lan.png)
+
+**Registros filtrados de VLAN 10**
+
+![Registros filtrados de VLAN 10](imagenes/41-logs-acceso-vlan10.png)
+
+**HTTPS permitido, TCP/443**
+
+![Detalle HTTPS permitido](imagenes/39-log-https-permitido.png)
+
+**SSH denegado, TCP/22**
+
+![Detalle SSH denegado](imagenes/41a-log-ssh-denegado.png)
+
+**HTTP denegado, TCP/80**
+
+![Detalle HTTP denegado](imagenes/41b-log-http-denegado.png)
+
+**SSH permitido desde VLAN 20**
+
+![Detalle SSH permitido](imagenes/40-log-ssh-permitido.png)
 
 </details>
 
@@ -359,7 +406,7 @@ L2-DMZ-2025-1331/
 │   ├── SW-20251331.txt
 │   └── FGT-20251331.conf
 ├── imagenes/
-│   └── 38 capturas de evidencia
+│   └── 48 capturas de evidencia
 └── scripts/
     ├── 01-configurar-nginx.sh
     ├── 02-configurar-ssh.sh
@@ -388,13 +435,14 @@ La copia del firewall no es un respaldo restaurable: se eliminaron bloques sensi
 
 | Evidencia | Estado |
 |---|---|
-| Direccionamiento y segmentación | Implementados; completar captura del hostname, rutas y leases DHCP |
+| Direccionamiento y segmentación | Implementados; hostname, tabla de rutas y leases DHCP documentados |
 | Aislamiento DMZ | Pruebas y logs documentados |
-| Acceso diferenciado | Pruebas realizadas; falta captura final VLAN 10 y detalles de logs HTTPS/SSH |
-| Actualizaciones FQDN | Actualización y registros documentados; falta vista de las nueve políticas finales sin superposición |
-| Topología | Falta captura definitiva con enlace lógico DMZ |
-| Persistencia del offloading | Pendiente de prueba tras reinicio controlado |
+| Acceso diferenciado | Pruebas y registros individuales documentados; falta captura independiente de la terminal VLAN 10 con las tres pruebas |
+| Actualizaciones FQDN | Actualización, registros y vista final de nueve políticas documentados |
+| Topología | Captura original anotada y diagrama lógico complementario; no se sustituyó la captura de GNS3 |
+| Persistencia del offloading | Verificada tras reinicio de los tres contenedores |
 | Video | Pendiente de grabación y enlace de YouTube |
+| Archivo de entrega | Pendiente de incluir las URL de GitHub y YouTube |
 
 ---
 
