@@ -15,7 +15,11 @@
 **Elian Sterling Severino Mejía · 2025-1331**  
 Instituto Tecnológico de Las Américas (ITLA) · 30 de noviembre de 2026
 
-**Video de demostración:** pendiente de grabación y enlace de YouTube.
+**Video de demostración**
+
+[![Ver demostración en YouTube](https://img.shields.io/badge/YouTube-Ver%20demostraci%C3%B3n-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/watch?v=Yetb3LS-ZoY)
+
+[Enlace directo al video](https://www.youtube.com/watch?v=Yetb3LS-ZoY)
 
 [Arquitectura](#arquitectura) · [Direccionamiento](#direccionamiento) · [Políticas](#políticas-de-seguridad) · [Validación](#validación-de-controles) · [Evidencias](#evidencias) · [Archivos](#archivos-del-proyecto)
 
@@ -441,8 +445,8 @@ La copia del firewall no es un respaldo restaurable: se eliminaron bloques sensi
 | Actualizaciones FQDN | Actualización, registros y vista final de nueve políticas documentados |
 | Topología | Captura original anotada y diagrama lógico complementario; no se sustituyó la captura de GNS3 |
 | Persistencia del offloading | Verificada tras reinicio de los tres contenedores |
-| Video | Pendiente de grabación y enlace de YouTube |
-| Archivo de entrega | Pendiente de incluir las URL de GitHub y YouTube |
+| Video | [Demostración en YouTube](https://www.youtube.com/watch?v=Yetb3LS-ZoY) |
+| Archivo de entrega | TXT preparado con las dos URL; entrega en plataforma académica a cargo del estudiante |
 
 ---
 
